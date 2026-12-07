@@ -206,6 +206,17 @@ table.ts tr:hover td{background:var(--surface-2)}
   table.ts th,table.ts td{padding:8px 9px}
 }
 .btn-lbl{display:none}
+.kpi-q{margin-left:auto;width:20px;height:20px;border-radius:50%;border:1px solid var(--border);background:var(--surface-2);color:var(--muted);font-size:11.5px;font-weight:700;line-height:1;padding:0;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.kpi-q:hover{color:var(--accent);border-color:var(--accent)}
+@media (pointer:coarse){.kpi-q{width:26px;height:26px;font-size:13px}}
+.info-bg{position:fixed;inset:0;z-index:96;background:rgba(10,12,16,.45);display:none;align-items:center;justify-content:center;padding:16px}
+.info-bg.show{display:flex}
+.info-box{background:var(--surface);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow-lg);width:min(480px,100%);max-height:90vh;overflow:auto;padding:18px 20px}
+.info-calc{background:var(--surface-2);border:1px solid var(--border);border-radius:11px;padding:6px 14px 8px}
+.info-calc .sumrow .k{padding-right:12px}
+.info-calc .sumrow .v{white-space:nowrap}
+.info-txt{font-size:13.5px;line-height:1.55;margin:14px 0 0}
+.info-note{font-size:12px;color:var(--faint);margin:8px 0 0}
 .zoom-btn{margin-left:auto;background:var(--surface-2);border:1px solid var(--border);color:var(--muted);border-radius:8px;width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;padding:0}
 .zoom-btn:hover{color:var(--accent);border-color:var(--accent)}
 .zoom-btn svg{width:16px;height:16px}
@@ -371,6 +382,7 @@ table.ts tr:hover td{background:var(--surface-2)}
   <div id="lockErr"></div>
 </div></div>
 <div class="zoom-bg" id="zoomBg"><div class="zoom-box"><div class="zoom-head"><h3 id="zoomTitle"></h3><button class="icon-btn" id="zoomClose" title="Schließen">✕</button></div><div class="subtabs" id="zoomCtl" style="margin-bottom:8px"></div><div id="zoomChart" class="chart-wrap"></div><div id="zoomTable" style="margin-top:14px"></div></div></div>
+<div class="info-bg" id="infoBg"><div class="info-box"><div class="zoom-head"><h3 id="infoTitle"></h3><button class="icon-btn" id="infoClose" title="Schließen">✕</button></div><div id="infoBody"></div></div></div>
 <div class="toast" id="toast"></div>
 <div class="modal-bg" id="modalBg"><div class="modal"><h3 id="modalTitle">Name</h3><div id="modalBody"></div><div class="modal-actions"><button class="muted-btn" id="modalCancel">Abbrechen</button><button class="icon-btn primary" id="modalOk">OK</button></div></div></div>
 
@@ -1262,6 +1274,65 @@ function renderZoom(){
     labels.map((l,i)=>`<tr><td>${l}</td>${series.map(s=>`<td class="${s.data[i]<0?'neg':''}">${s.data[i]==null?'–':fmtEur(s.data[i])}</td>`).join('')}</tr>`).join('')+`</tbody></table></div>`;
 }
 
+/* ============ KENNZAHL-ERKLÄRUNGEN (?) ============ */
+const KPI_NOW_KEYS=['brutto','netto','ek','cfOp','cfSt','verm','faktor','breakeven'];
+const KPI_FUT_KEYS=['wert','rest','nv','wm','fCfOp','fCfSt','fBrutto','zinsBE'];
+function addInfoButtons(hostId,keys){const host=document.getElementById(hostId);if(!host)return;
+  host.querySelectorAll('.kpi').forEach((el,i)=>{const lab=el.querySelector('.lab');if(!lab||!keys[i]||lab.querySelector('.kpi-q'))return;
+    lab.insertAdjacentHTML('beforeend',`<button class="kpi-q" data-info="${keys[i]}" title="Erklärung" aria-label="Erklärung">?</button>`);});}
+function ampelText(cfg,unit){return `Ampel: grün ab ${fmtNum(cfg.g,unit==='%'?1:0)} ${unit}, gelb ab ${fmtNum(cfg.y,unit==='%'?1:0)} ${unit}, darunter rot (einstellbar unter Konfiguration).`;}
+function kpiInfo(key,m){
+  const k=m.kpiNow,f=m.kpiFuture,c=db.config,E=v=>fmtEur(v),E2=v=>fmtEur(v,2);
+  const nichtUmlPa=12*m.bewirt.nichtUmlSumme;
+  const tilgPa=-k.cfTilg*12,cfStPa=k.cfNachSteuer*12,wertPa=m.series[0].wertImJahr;
+  const fy=f.jahr;
+  switch(key){
+  case 'brutto':return{t:'Bruttomietrendite',rows:[['Nettokaltmiete p.a.',E(k.nkmPa)],['÷ Kaufpreis',E(m.KP)]],res:fmtPct(k.brutto,2),
+    txt:'Einfache Vergleichszahl: Mieteinnahmen im Verhältnis zum Kaufpreis, ohne Nebenkosten und laufende Kosten.',note:ampelText(c.brutto,'%')};
+  case 'netto':return{t:'Nettomietrendite',rows:[['Nettokaltmiete p.a.',E(k.nkmPa)],['– nicht umlagefähige Kosten p.a.',E(-nichtUmlPa)],['= Reinertrag p.a.',E(k.nkmPa-nichtUmlPa)],['÷ Gesamtinvestition (inkl. Nebenkosten)',E(m.gesamtInvest)]],res:fmtPct(k.netto,2),
+    txt:'Was nach Verwaltung, Instandhaltung und Mietausfall übrig bleibt, bezogen auf alles, was du insgesamt investierst. Aussagekräftiger als die Bruttorendite.',note:ampelText(c.netto,'%')};
+  case 'ek':return{t:'Eigenkapitalrendite',rows:[['Tilgung p.a.',E(tilgPa)],['+ Cashflow nach Steuer p.a.',E(cfStPa)],['+ Wertsteigerung Jahr 1',E(wertPa)],['= Vermögenszuwachs p.a.',E(k.vermZuwachs)],['÷ Eigenkapital',E(m.fin.ek)]],res:fmtPct(k.ekRendite,1),
+    txt:`Verzinsung deines eingesetzten Geldes. Ohne angenommene Wertsteigerung: ${fmtPct(k.ekRenditeOhneWert,1)}. Hoher Hebel (wenig EK) treibt die Zahl nach oben, aber auch das Risiko.`,note:ampelText(c.ek,'%')};
+  case 'cfOp':return{t:'Cashflow operativ (vor Steuern)',rows:[['Warmmiete',E2(k.warmmiete)],['– Bewirtschaftung (umlagef. + nicht umlagef.)',E2(-k.bewirtGesamt)],['– Zinsen',E2(k.cfZins)],['– Tilgung',E2(k.cfTilg)]],res:E2(k.cfOperativ)+' / Monat',
+    txt:'Was monatlich auf dem Konto übrig bleibt oder zugeschossen werden muss, bevor das Finanzamt mitspielt. Tilgung ist zwar Ausgabe, baut aber Vermögen auf.',note:ampelText(c.cfOp,'€')};
+  case 'cfSt':return{t:'Cashflow nach Steuer',rows:[['Steuerl. Ergebnis (Miete – abziehbare Kosten – Zinsen – AfA)',E2(k.zvCf0)],['× Steuersatz',fmtPct(m.steuersatz,2)],['= Steuer (negativ = Erstattung)',E2(k.steuer0)],['Cashflow operativ',E2(k.cfOperativ)],['– Steuer',E2(-k.steuer0)]],res:E2(k.cfNachSteuer)+' / Monat',
+    txt:`Tatsächliche monatliche Belastung oder Überschuss inkl. Steuereffekt. AfA ${E(m.afa.jahr)}/Jahr senkt die Steuer, ohne Geld zu kosten.`+(m.invest.sofort>0?` Zusätzlich einmalig im 1. Jahr ${E(m.invest.steuerSofort)} Steuerersparnis aus Erhaltungsaufwand.`:''),note:ampelText(c.cfSt,'€')};
+  case 'verm':return{t:'Vermögenszuwachs',rows:[['Tilgung p.a.',E(tilgPa)],['+ Cashflow nach Steuer p.a.',E(cfStPa)],['+ Wertsteigerung Jahr 1 ('+fmtPct(N(m.inp.wertsteigerung)/100,1)+')',E(wertPa)]],res:E(k.vermZuwachs)+' / Jahr',
+    txt:'Um so viel wächst dein Nettovermögen im ersten Jahr. Die Wertsteigerung ist eine Annahme und fließt erst beim Verkauf als Geld zu.'};
+  case 'faktor':return{t:'Kaufpreisfaktor',rows:[['Kaufpreis',E(m.KP)],['÷ Nettokaltmiete p.a.',E(k.nkmPa)]],res:fmtNum(k.faktor,1)+'-fach',
+    txt:`So viele Jahresmieten kostet das Objekt (Kehrwert der Bruttorendite). Grobe Einordnung: unter 20 günstig, 20–25 marktüblich, über 25 teuer. Maximaler Kaufpreis für Faktor 20: ${E(k.nkmPa*20)}.`};
+  case 'breakeven':{let kum=0;const rows=[];for(const s of m.series){kum+=s.cfNachSteuerMonat*12;if(s.t<3||s.jahr===k.breakEven)rows.push(['kumuliert bis '+s.jahr,E(kum)]);if(s.jahr===k.breakEven)break;}
+    return{t:'Break-even',rows,res:k.breakEven?String(k.breakEven):'nach '+(m.buyYear+m.series.length-1),
+    txt:'Jahr, ab dem die Summe aller Cashflows nach Steuer seit Kauf wieder positiv ist, also alle Zuzahlungen wieder hereingeholt sind (Eigenkapital nicht eingerechnet).'};}
+  case 'wert':return{t:'Wert der Immobilie '+fy,rows:[['Kaufpreis + Wertsteigerung durch Investitionen',E(m.invest.neuerWert)],['× (1 + '+fmtPct(N(m.inp.wertsteigerung)/100,1)+')^'+(f.ty+1)+' Jahre','']],res:E(f.wert),
+    txt:`Hochrechnung mit der angenommenen Wertsteigerung, entspricht ${E(f.wertProQm)}/m². Reine Annahme, kein Gutachten.`};
+  case 'rest':return{t:'Restschuld Ende '+fy,rows:[['Darlehen gesamt bei Kauf',E(m.fin.dlGesamt)],['– getilgt bis Ende '+fy,E(-(m.fin.dlGesamt-f.restschuld))]],res:E(f.restschuld),
+    txt:'Offener Kreditbetrag zum gewählten Prognosejahr, inkl. Sondertilgungen und Anschlusszins.'};
+  case 'nv':return{t:'Nettovermögen '+fy,rows:[['Wert der Immobilie',E(f.wert)],['– Restschuld',E(-f.restschuld)]],res:E(f.nettovermoegen),
+    txt:`Dein Anteil am Objekt zum Prognosejahr. Vergleich: eingesetztes Eigenkapital ${E(m.fin.ek)}.`};
+  case 'wm':return{t:'Warmmiete '+fy,rows:[['Nettokaltmiete (mit '+fmtPct(m.effSteig/100,1)+' p.a.)',E(f.nkm)],['+ umlagefähige Kosten (mit '+fmtPct(N(m.inp.kostensteigerung)/100,1)+' p.a.)',E(f.wm-f.nkm)]],res:E(f.wm)+' / Monat',
+    txt:'Hochgerechnete Monatsmiete inkl. Nebenkosten im Prognosejahr.'};
+  case 'fCfOp':return{t:'Cashflow operativ '+fy,rows:[['Warmmiete',E2(f.wm)],['– Bewirtschaftung',E2(f.fBewirt)],['– Zinsen',E2(f.fZins)],['– Tilgung',E2(f.fTilg)]],res:E2(f.cfOperativ)+' / Monat',
+    txt:'Monatlicher Cashflow vor Steuern im Prognosejahr: Mieten sind gestiegen, Zinsanteil gesunken.',note:ampelText(c.cfOp,'€')};
+  case 'fCfSt':return{t:'Cashflow nach Steuer '+fy,rows:[['Cashflow operativ',E2(f.cfOperativ)],['– Steuer (negativ = Erstattung)',E2(-f.steuer)]],res:E2(f.cfNachSteuer)+' / Monat',
+    txt:'Monatlicher Cashflow inkl. Steuer im Prognosejahr. Mit sinkenden Zinsen steigt meist auch die Steuerlast.',note:ampelText(c.cfSt,'€')};
+  case 'fBrutto':return{t:'Bruttomietrendite '+fy,rows:[['Nettokaltmiete p.a. '+fy,E(f.nkmPa)],['÷ ursprünglicher Kaufpreis',E(m.KP)]],res:fmtPct(f.brutto,2),
+    txt:'Rendite auf deinen Einstandspreis, wenn die Mieten wie angenommen steigen.'};
+  case 'zinsBE':return{t:'Break-even-Zinssatz '+fy,rows:[['Restschuld Anfang '+fy,E(m.series[f.ty].restAnfang)],['Zinsen '+fy+' p.a.',E(-f.fZins*12)]],res:fmtPct(f.zinsBreakEven,2),
+    txt:'Bis zu diesem Zinssatz bliebe der Cashflow nach Steuer im Prognosejahr bei null oder darüber. Wichtig für die Anschlussfinanzierung: je größer der Abstand zum aktuellen Zins, desto mehr Puffer.'};
+  }
+  return null;
+}
+function openInfo(key){
+  const i=kpiInfo(key,MODEL);if(!i)return;
+  document.getElementById('infoTitle').textContent=i.t;
+  document.getElementById('infoBody').innerHTML=
+    `<div class="info-calc">${i.rows.map(r=>`<div class="sumrow"><span class="k">${r[0]}</span><span class="v">${r[1]}</span></div>`).join('')}<div class="sumrow total"><span class="k">= ${i.t}</span><span class="v">${i.res}</span></div></div>`+
+    `<p class="info-txt">${i.txt}</p>`+(i.note?`<p class="info-note">${i.note}</p>`:'');
+  document.getElementById('infoBg').classList.add('show');
+}
+function closeInfo(){document.getElementById('infoBg').classList.remove('show');}
+
 /* ============ RECOMPUTE / NAV ============ */
 let MODEL=null;
 function recompute(){
@@ -1269,6 +1340,7 @@ function recompute(){
   renderEingabenOut(MODEL);renderEinStrip(MODEL);
   renderKpiNow(MODEL);renderCfList(MODEL);renderDashboardCharts(MODEL);
   syncDashYear();renderKpiFuture(MODEL);
+  addInfoButtons('kpiNow',KPI_NOW_KEYS);addInfoButtons('kpiFuture',KPI_FUT_KEYS);
   if(currentView==='verlauf')renderVerlauf(MODEL);
   if(currentView==='bank')renderBank(MODEL);
   if(currentView==='szenario')renderScenario();
@@ -1362,7 +1434,7 @@ function init(){
         applyTheme();saveDB();renderPropSelect();renderInputs();renderSliders();recompute();toast('Importiert');
       }else toast('Ungültige Datei');
     }catch(err){toast('Import fehlgeschlagen');}};rd.readAsText(f);e.target.value='';});
-  document.getElementById('dashYear').addEventListener('input',e=>{document.getElementById('dashYearLbl').textContent=e.target.value;active().inputs.hochrechnungJahr=+e.target.value;scheduleSave();MODEL=calc(activeInputs());renderKpiFuture(MODEL);});
+  document.getElementById('dashYear').addEventListener('input',e=>{document.getElementById('dashYearLbl').textContent=e.target.value;active().inputs.hochrechnungJahr=+e.target.value;scheduleSave();MODEL=calc(activeInputs());renderKpiFuture(MODEL);addInfoButtons('kpiFuture',KPI_FUT_KEYS);});
   document.getElementById('btnPrint').addEventListener('click',()=>window.print());
   document.getElementById('scnReset').addEventListener('click',()=>{scnOverrides={};renderSliders();renderScenario();});
   document.getElementById('scnApply').addEventListener('click',()=>{for(const k in scnOverrides){const v=scnOverrides[k];if(k==='_dl1pct'){active().inputs.dl1Modus='pct';active().inputs.dl1Betrag=v;}else if(k==='_mietqm'){active().inputs.mietModus='qm';active().inputs.mietBetrag=v;}else active().inputs[k]=v;}scnOverrides={};saveDB();renderInputs();renderSliders();recompute();toast('Szenario übernommen');});
@@ -1373,8 +1445,11 @@ function init(){
   document.getElementById('modalBg').addEventListener('click',e=>{if(e.target.id==='modalBg')closeModal();});
   document.querySelectorAll('[data-zoom]').forEach(b=>b.addEventListener('click',()=>openZoom(b.dataset.zoom)));
   document.getElementById('zoomClose').addEventListener('click',closeZoom);
+  document.addEventListener('click',e=>{const q=e.target.closest('.kpi-q');if(q){e.stopPropagation();openInfo(q.dataset.info);}});
+  document.getElementById('infoClose').addEventListener('click',closeInfo);
+  document.getElementById('infoBg').addEventListener('click',e=>{if(e.target.id==='infoBg')closeInfo();});
   document.getElementById('zoomBg').addEventListener('click',e=>{if(e.target.id==='zoomBg')closeZoom();});
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&zoomKey)closeZoom();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeInfo();if(zoomKey)closeZoom();}});
   window.addEventListener('resize',()=>{if(zoomKey)renderZoom();if(currentView==='verlauf')renderVerlauf(MODEL);if(currentView==='szenario')renderScenario();});
 }
 if(typeof module!=='undefined')module.exports={calc,DEFAULTS,parseDE,fmtFixed,fmtTrim,liveFmt,FMT};
