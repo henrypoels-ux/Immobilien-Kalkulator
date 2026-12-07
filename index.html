@@ -206,6 +206,19 @@ table.ts tr:hover td{background:var(--surface-2)}
   table.ts th,table.ts td{padding:8px 9px}
 }
 .btn-lbl{display:none}
+.zoom-btn{margin-left:auto;background:var(--surface-2);border:1px solid var(--border);color:var(--muted);border-radius:8px;width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;padding:0}
+.zoom-btn:hover{color:var(--accent);border-color:var(--accent)}
+.zoom-btn svg{width:16px;height:16px}
+.zoom-bg{position:fixed;inset:0;z-index:95;background:rgba(10,12,16,.5);display:none;align-items:center;justify-content:center;padding:24px}
+.zoom-bg.show{display:flex}
+.zoom-box{background:var(--surface);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow-lg);width:min(1200px,100%);max-height:100%;overflow:auto;padding:18px 20px}
+.zoom-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.zoom-head h3{font-size:16px}
+.zoom-donuts{display:flex;flex-wrap:wrap;gap:20px;justify-content:space-around}
+.zoom-donuts>div{flex:1;min-width:240px}
+.zoom-tables{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.zsw{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px}
+@media (max-width:760px){.zoom-bg{padding:0}.zoom-box{border-radius:0;height:100%;max-height:none;padding:max(12px,env(safe-area-inset-top,0px)) 12px 16px}}
 .cdot{width:8px;height:8px;border-radius:50%;display:inline-block;flex-shrink:0}
 .cdot.ok{background:var(--green)} .cdot.saving{background:var(--amber)} .cdot.err{background:var(--red)} .cdot.off{background:var(--faint)}
 .lock{position:fixed;inset:0;z-index:200;background:var(--bg);display:none;align-items:center;justify-content:center;padding:20px}
@@ -291,10 +304,10 @@ table.ts tr:hover td{background:var(--surface-2)}
       <div class="page-head"><h2>Verlauf &amp; Diagramme</h2><p>Entwicklung von Vermögen, Cashflow, Restschuld und Miete über die Jahre.</p></div>
       <div class="grid" style="grid-template-columns:1fr 1fr">
         <div class="card" style="grid-column:1/-1"><h3><span class="dot"></span>Vermögensaufbau</h3><div class="chart-wrap" id="chartVermoegen"></div><div class="legend" id="legVermoegen"></div></div>
-        <div class="card"><h3><span class="dot"></span>Cashflow pro Monat im Verlauf</h3><div class="chart-wrap" id="chartCF"></div><div class="legend" id="legCF"></div></div>
-        <div class="card"><h3><span class="dot"></span>Restschuld (Tilgungsverlauf)</h3><div class="chart-wrap" id="chartTilgung"></div><div class="legend" id="legTilgung"></div></div>
-        <div class="card"><h3><span class="dot"></span>Mietentwicklung pro Monat</h3><div class="chart-wrap" id="chartMiete"></div><div class="legend" id="legMiete"></div></div>
-        <div class="card"><h3><span class="dot"></span>Gesamtinvestition &amp; Finanzierung</h3><div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:space-around"><div class="chart-wrap" style="flex:1;min-width:160px" id="donutInvest"></div><div class="chart-wrap" style="flex:1;min-width:160px" id="donutFin"></div></div></div>
+        <div class="card"><h3><span class="dot"></span>Cashflow pro Monat im Verlauf<button class="zoom-btn" data-zoom="cf" title="Vergrößern"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3M11 8v6M8 11h6"/></svg></button></h3><div class="chart-wrap" id="chartCF"></div><div class="legend" id="legCF"></div></div>
+        <div class="card"><h3><span class="dot"></span>Restschuld (Tilgungsverlauf)<button class="zoom-btn" data-zoom="tilgung" title="Vergrößern"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3M11 8v6M8 11h6"/></svg></button></h3><div class="chart-wrap" id="chartTilgung"></div><div class="legend" id="legTilgung"></div></div>
+        <div class="card"><h3><span class="dot"></span>Mietentwicklung pro Monat<button class="zoom-btn" data-zoom="miete" title="Vergrößern"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3M11 8v6M8 11h6"/></svg></button></h3><div class="chart-wrap" id="chartMiete"></div><div class="legend" id="legMiete"></div></div>
+        <div class="card"><h3><span class="dot"></span>Gesamtinvestition &amp; Finanzierung<button class="zoom-btn" data-zoom="invest" title="Vergrößern"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3M11 8v6M8 11h6"/></svg></button></h3><div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:space-around"><div class="chart-wrap" style="flex:1;min-width:160px" id="donutInvest"></div><div class="chart-wrap" style="flex:1;min-width:160px" id="donutFin"></div></div></div>
       </div>
       <div class="card" style="margin-top:16px"><h3><span class="dot"></span>Tabelle: Kennzahlen im Verlauf</h3><div class="tbl-scroll" id="tsTable"></div></div>
     </section>
@@ -357,6 +370,7 @@ table.ts tr:hover td{background:var(--surface-2)}
   <button class="icon-btn primary" id="lockGo" style="width:100%;justify-content:center;padding:12px">Öffnen</button>
   <div id="lockErr"></div>
 </div></div>
+<div class="zoom-bg" id="zoomBg"><div class="zoom-box"><div class="zoom-head"><h3 id="zoomTitle"></h3><button class="icon-btn" id="zoomClose" title="Schließen">✕</button></div><div class="subtabs" id="zoomCtl" style="margin-bottom:8px"></div><div id="zoomChart" class="chart-wrap"></div><div id="zoomTable" style="margin-top:14px"></div></div></div>
 <div class="toast" id="toast"></div>
 <div class="modal-bg" id="modalBg"><div class="modal"><h3 id="modalTitle">Name</h3><div id="modalBody"></div><div class="modal-actions"><button class="muted-btn" id="modalCancel">Abbrechen</button><button class="icon-btn primary" id="modalOk">OK</button></div></div></div>
 
@@ -757,29 +771,36 @@ function renderCloud(){
 function ampel(value,cfg,scaleToPct){if(value==null||isNaN(value))return 'none';const v=scaleToPct?value*100:value;if(v>=cfg.g)return 'green'; if(v>=cfg.y)return 'amber'; return 'red';}
 function cssvar(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()||'#888';}
 const PAL=()=>[cssvar('--c1'),cssvar('--c2'),cssvar('--c3'),cssvar('--c4'),cssvar('--c5'),cssvar('--c6'),cssvar('--c7')];
-function lineChart(host,{labels,series,yFmt,zero}){
+function niceStep(raw){const e=Math.pow(10,Math.floor(Math.log10(raw)));const f=raw/e;return (f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*e;}
+function lineChart(host,{labels,series,yFmt,zero,W:Wo,H:Ho,ticks,nice,xEvery,dots}){
   const el=typeof host==='string'?document.getElementById(host):host; if(!el)return;
-  const W=820,H=330,P={l:64,r:18,t:14,b:30};
+  const W=Wo||820,H=Ho||330,P={l:Wo?84:64,r:18,t:14,b:30};
   const xs=labels.length; const allv=[]; series.forEach(s=>s.data.forEach(v=>{if(v!=null)allv.push(v)}));
   if(zero)allv.push(0);
   let min=Math.min(...allv),max=Math.max(...allv);
   if(min===max){max+=1;min-=1;}
-  const pad=(max-min)*0.08; max+=pad; min-=pad; if(min>0&&!zero)min=Math.max(0,min);
+  const nT=ticks||5; let stepV=null;
+  if(nice){stepV=niceStep((max-min)/nT);min=Math.floor(min/stepV)*stepV;max=Math.ceil(max/stepV)*stepV;}
+  else{const pad=(max-min)*0.08; max+=pad; min-=pad; if(min>0&&!zero)min=Math.max(0,min);}
   const ix=i=>P.l+(xs<=1?0:(W-P.l-P.r)*i/(xs-1));
   const iy=v=>P.t+(H-P.t-P.b)*(1-(v-min)/(max-min));
   const grid=cssvar('--border'), muted=cssvar('--muted');
   let g='';
-  for(let i=0;i<=5;i++){const v=min+(max-min)*i/5;const y=iy(v);
+  const nLines=stepV?Math.round((max-min)/stepV):5;
+  for(let i=0;i<=nLines;i++){const v=stepV?min+stepV*i:min+(max-min)*i/5;const y=iy(v);
     g+=`<line x1="${P.l}" y1="${y.toFixed(1)}" x2="${W-P.r}" y2="${y.toFixed(1)}" stroke="${grid}" stroke-width="1"/>`;
     g+=`<text x="${P.l-8}" y="${(y+3.5).toFixed(1)}" text-anchor="end" font-size="11" fill="${muted}">${yFmt(v)}</text>`;}
   if(zero){const y=iy(0);g+=`<line x1="${P.l}" y1="${y.toFixed(1)}" x2="${W-P.r}" y2="${y.toFixed(1)}" stroke="${muted}" stroke-width="1.2" stroke-dasharray="3 3"/>`;}
-  const step=Math.ceil(xs/9);
+  let step=xEvery||Math.ceil(xs/9);
+  if(xEvery){const maxL=Math.max(2,Math.floor((W-P.l-P.r)/46));while(Math.ceil(xs/step)>maxL)step+=xEvery;}
+  if(xEvery)for(let i=0;i<xs;i++){g+=`<line x1="${ix(i).toFixed(1)}" y1="${P.t}" x2="${ix(i).toFixed(1)}" y2="${H-P.b}" stroke="${grid}" stroke-width="${i%step===0?1:0.4}"/>`;}
   for(let i=0;i<xs;i+=step){g+=`<text x="${ix(i).toFixed(1)}" y="${H-P.b+18}" text-anchor="middle" font-size="11" fill="${muted}">${labels[i]}</text>`;}
   series.forEach((s,si)=>{
     let d='',area='';
     s.data.forEach((v,i)=>{if(v==null)return;const x=ix(i),y=iy(v);d+=(d?'L':'M')+x.toFixed(1)+' '+y.toFixed(1)+' ';});
     if(s.fill){const first=ix(0),last=ix(xs-1),baseY=iy(Math.max(min,0));area=`<path d="${d}L${last.toFixed(1)} ${baseY.toFixed(1)} L${first.toFixed(1)} ${baseY.toFixed(1)} Z" fill="${s.color}" opacity="0.10"/>`;}
     g+=area+`<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>`;
+    if(dots)s.data.forEach((v,i)=>{if(v!=null)g+=`<circle cx="${ix(i).toFixed(1)}" cy="${iy(v).toFixed(1)}" r="2.6" fill="${s.color}"/>`;});
   });
   el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet">${g}<g class="cursor" style="opacity:0"><line stroke="${muted}" stroke-width="1" y1="${P.t}" y2="${H-P.b}"/></g></svg>`;
   let tip=el.querySelector('.chart-tip'); if(!tip){tip=document.createElement('div');tip.className='chart-tip';el.appendChild(tip);}
@@ -1126,12 +1147,17 @@ function renderVerlauf(m){
   lineChart('chartVermoegen',{labels:lbl,series:sV,yFmt:v=>fmtEur(v),zero:true});legend('legVermoegen',sV);
   const sCF=[{name:'Cashflow operativ',color:pal[0],data:m.series.map(s=>s.cfOpMonat)},{name:'Cashflow nach Steuer',color:pal[1],data:m.series.map(s=>s.cfNachSteuerMonat),fill:true}];
   lineChart('chartCF',{labels:lbl,series:sCF,yFmt:v=>fmtEur(v),zero:true});legend('legCF',sCF);
+  ZOOM.cf={title:'Cashflow pro Monat im Verlauf',labels:lbl,series:sCF};
   const sT=[{name:'Restschuld gesamt',color:pal[5],data:m.series.map(s=>s.restEnde),fill:true},{name:'Darlehen 1',color:pal[0],data:m.series.map(s=>s.restEnde1)},{name:'Darlehen 2',color:pal[3],data:m.series.map(s=>s.restEnde2)}];
   lineChart('chartTilgung',{labels:lbl,series:sT,yFmt:v=>fmtEur(v),zero:true});legend('legTilgung',sT);
+  ZOOM.tilgung={title:'Restschuld (Tilgungsverlauf)',labels:lbl,series:sT};
   const sM=[{name:'Warmmiete',color:pal[0],data:m.series.map(s=>s.wm),fill:true},{name:'Nettokaltmiete',color:pal[1],data:m.series.map(s=>s.nkm)}];
   lineChart('chartMiete',{labels:lbl,series:sM,yFmt:v=>fmtEur(v),zero:true});legend('legMiete',sM);
-  donut('donutInvest',[{label:'Kaufpreis',value:m.KP,color:pal[0]},{label:'Kaufnebenkosten',value:m.nk.summeEur,color:pal[2]},{label:'Anf. Investition',value:m.invest.kosten,color:pal[3]}],'Investition');
-  donut('donutFin',[{label:'Eigenkapital',value:Math.max(0,m.fin.ek),color:pal[1]},{label:'Darlehen 1',value:m.fin.dl1,color:pal[0]},{label:'Darlehen 2',value:m.fin.dl2,color:pal[3]}],'Finanzierung');
+  ZOOM.miete={title:'Mietentwicklung pro Monat',labels:lbl,series:sM};
+  const dInv=[{label:'Kaufpreis',value:m.KP,color:pal[0]},{label:'Kaufnebenkosten',value:m.nk.summeEur,color:pal[2]},{label:'Anf. Investition',value:m.invest.kosten,color:pal[3]}];
+  const dFin=[{label:'Eigenkapital',value:Math.max(0,m.fin.ek),color:pal[1]},{label:'Darlehen 1',value:m.fin.dl1,color:pal[0]},{label:'Darlehen 2',value:m.fin.dl2,color:pal[3]}];
+  donut('donutInvest',dInv,'Investition');donut('donutFin',dFin,'Finanzierung');
+  ZOOM.invest={title:'Gesamtinvestition & Finanzierung',donuts:[{segs:dInv,title:'Investition'},{segs:dFin,title:'Finanzierung'}],nk:m.nk,fin:m.fin};
   renderTsTable(m);
 }
 function renderTsTable(m){
@@ -1199,6 +1225,41 @@ function renderKonfig(){
   html+=`</table>`;
   document.getElementById('konfigBody').innerHTML=html;
   document.querySelectorAll('[data-cfg]').forEach(el=>el.addEventListener('input',()=>{db.config[el.dataset.cfg][el.dataset.b]=parseFloat(el.value)||0;scheduleSave();recompute();}));
+}
+
+/* ============ DIAGRAMM-ZOOM ============ */
+const ZOOM={}; let zoomKey=null, zoomRange=0;
+function openZoom(key){if(!ZOOM[key])return;zoomKey=key;zoomRange=0;document.getElementById('zoomBg').classList.add('show');document.body.style.overflow='hidden';renderZoom();}
+function closeZoom(){zoomKey=null;document.getElementById('zoomBg').classList.remove('show');document.body.style.overflow='';}
+function renderZoom(){
+  const z=ZOOM[zoomKey];if(!z)return;
+  document.getElementById('zoomTitle').textContent=z.title;
+  const ctl=document.getElementById('zoomCtl'),host=document.getElementById('zoomChart'),tbl=document.getElementById('zoomTable');
+  if(z.donuts){
+    ctl.innerHTML='';
+    host.innerHTML=`<div class="zoom-donuts">${z.donuts.map((d,i)=>`<div id="zDonut${i}"></div>`).join('')}</div>`;
+    z.donuts.forEach((d,i)=>{donut('zDonut'+i,d.segs,d.title);const sv=document.querySelector('#zDonut'+i+' svg');if(sv)sv.style.maxWidth=window.innerWidth<760?'230px':'320px';});
+    let t='';
+    z.donuts.forEach(d=>{const tot=sum(d.segs.map(s=>s.value));
+      t+=`<table class="ts"><thead><tr><th style="text-align:left">${d.title}</th><th>Betrag</th><th>Anteil</th></tr></thead><tbody>`+
+      d.segs.map(s=>`<tr><td><i class="zsw" style="background:${s.color}"></i>${s.label}</td><td>${fmtEur(s.value)}</td><td>${fmtPct(tot?s.value/tot:0,1)}</td></tr>`).join('')+
+      `<tr><td><b>Summe</b></td><td><b>${fmtEur(tot)}</b></td><td>100,0 %</td></tr></tbody></table>`;});
+    const nk=z.nk.eur;const NKL={makler:'Makler',notar:'Notar',grundbuch:'Grundbuch',grunderwerb:'Grunderwerbsteuer',sonstige:'Sonstige'};
+    t+=`<table class="ts"><thead><tr><th style="text-align:left">Kaufnebenkosten</th><th>Betrag</th><th>% v. KP</th></tr></thead><tbody>`+
+      Object.keys(NKL).filter(k=>nk[k]).map(k=>`<tr><td>${NKL[k]}</td><td>${fmtEur(nk[k])}</td><td>${fmtPct(z.nk.pct[k],2)}</td></tr>`).join('')+`</tbody></table>`;
+    tbl.innerHTML=`<div class="zoom-tables">${t}</div>`;
+    return;
+  }
+  const n=z.labels.length;const opts=[[0,'Alle Jahre'],[30,'30 Jahre'],[20,'20 Jahre'],[10,'10 Jahre']].filter(o=>!o[0]||o[0]<n);
+  ctl.innerHTML=opts.map(o=>`<button class="subtab ${zoomRange===o[0]?'active':''}" data-zr="${o[0]}">${o[1]}</button>`).join('');
+  ctl.querySelectorAll('[data-zr]').forEach(b=>b.addEventListener('click',()=>{zoomRange=+b.dataset.zr;renderZoom();}));
+  const len=zoomRange?Math.min(zoomRange,n):n;
+  const labels=z.labels.slice(0,len);const series=z.series.map(s=>Object.assign({},s,{data:s.data.slice(0,len)}));
+  const W=Math.max(320,host.clientWidth||800);const H=Math.round(Math.max(260,Math.min(window.innerHeight*0.55,W*0.55)));
+  lineChart(host,{labels,series,yFmt:v=>fmtEur(v),zero:true,W,H,ticks:W<500?6:10,nice:true,xEvery:len<=12?1:(len<=25?(W<600?2:1):(len<=40?(W<600?5:2):5)),dots:len<=30});
+  const lg=document.createElement('div');lg.className='legend';legend(lg,series);host.appendChild(lg);
+  tbl.innerHTML=`<div class="tbl-scroll" style="max-height:38vh"><table class="ts"><thead><tr><th>Jahr</th>${series.map(s=>`<th><i class="zsw" style="background:${s.color}"></i>${s.name}</th>`).join('')}</tr></thead><tbody>`+
+    labels.map((l,i)=>`<tr><td>${l}</td>${series.map(s=>`<td class="${s.data[i]<0?'neg':''}">${s.data[i]==null?'–':fmtEur(s.data[i])}</td>`).join('')}</tr>`).join('')+`</tbody></table></div>`;
 }
 
 /* ============ RECOMPUTE / NAV ============ */
@@ -1310,7 +1371,11 @@ function init(){
   document.getElementById('modalCancel').addEventListener('click',closeModal);
   document.getElementById('modalBg').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('modalOk').click();if(e.key==='Escape')closeModal();});
   document.getElementById('modalBg').addEventListener('click',e=>{if(e.target.id==='modalBg')closeModal();});
-  window.addEventListener('resize',()=>{if(currentView==='verlauf')renderVerlauf(MODEL);if(currentView==='szenario')renderScenario();});
+  document.querySelectorAll('[data-zoom]').forEach(b=>b.addEventListener('click',()=>openZoom(b.dataset.zoom)));
+  document.getElementById('zoomClose').addEventListener('click',closeZoom);
+  document.getElementById('zoomBg').addEventListener('click',e=>{if(e.target.id==='zoomBg')closeZoom();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&zoomKey)closeZoom();});
+  window.addEventListener('resize',()=>{if(zoomKey)renderZoom();if(currentView==='verlauf')renderVerlauf(MODEL);if(currentView==='szenario')renderScenario();});
 }
 if(typeof module!=='undefined')module.exports={calc,DEFAULTS,parseDE,fmtFixed,fmtTrim,liveFmt,FMT};
 if(typeof document!=='undefined')init();
