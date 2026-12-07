@@ -69,6 +69,7 @@ input,select{font-family:inherit;font-size:14px;color:var(--text)}
 .field label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px;font-weight:500}
 .field .inp{display:flex;align-items:center;background:var(--surface-2);border:1px solid var(--border);border-radius:9px;overflow:hidden;transition:.12s}
 .field .inp:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.field .inp textarea{border:none;background:transparent;outline:none;padding:9px 11px;width:100%;font:inherit;font-size:14px;color:var(--text);resize:vertical;line-height:1.5}
 .field .inp input,.field .inp select{border:none;background:transparent;outline:none;padding:9px 11px;width:100%;font-size:14px;font-weight:500;text-align:left}
 .field .inp .unit{padding:0 11px;color:var(--faint);font-size:12.5px;white-space:nowrap;border-left:1px solid var(--border);height:38px;display:flex;align-items:center}
 .field .hint{font-size:11px;color:var(--faint);margin-top:4px}
@@ -196,7 +197,7 @@ table.ts tr:hover td{background:var(--surface-2)}
   [style*="grid-template-columns"]{grid-template-columns:1fr !important}
   .main{padding:16px 13px 92px}
   .page-head h2{font-size:19px}
-  .field .inp input,.field .inp select,.modal .inp input,table.inv input,.seg button{font-size:16px}
+  .field .inp input,.field .inp select,.field .inp textarea,.modal .inp input,table.inv input,.seg button{font-size:16px}
   .field .inp input,.field .inp select{padding:11px 12px}
   .field .inp .unit{height:44px}
   .icon-btn{padding:9px 12px}
@@ -865,7 +866,7 @@ function ioBar(host,einnahmen,ausgaben){
 
 /* ============ EINGABEN ============ */
 const BUNDESLAND={'— Bundesland wählen —':null,'Bayern (3,5 %)':3.5,'Sachsen (5,5 %)':5.5,'Hamburg (5,5 %)':5.5,'Baden-Württemberg (5,0 %)':5.0,'Bremen (5,0 %)':5.0,'Niedersachsen (5,0 %)':5.0,'Rheinland-Pfalz (5,0 %)':5.0,'Sachsen-Anhalt (5,0 %)':5.0,'Berlin (6,0 %)':6.0,'Hessen (6,0 %)':6.0,'Mecklenburg-Vorpommern (6,0 %)':6.0,'Brandenburg (6,5 %)':6.5,'Nordrhein-Westfalen (6,5 %)':6.5,'Saarland (6,5 %)':6.5,'Schleswig-Holstein (6,5 %)':6.5,'Thüringen (6,5 %)':6.5};
-const C_OBJEKT={title:'Objektdaten',objekt:true,fields:[{k:'address',t:'text',l:'Adresse'},{k:'kuerzel',t:'text',l:'Kürzel (optional)'},{k:'buyDate',t:'date',l:'Kaufdatum'},{k:'wohnflaeche',t:'num',l:'Wohnfläche',u:'m²',fmt:'qm'},{k:'stellplaetze',t:'num',l:'Stellplätze',u:'Anz.',fmt:'int'},{k:'kaufpreis',t:'num',l:'Kaufpreis',u:'€',fmt:'eur'}]};
+const C_OBJEKT={title:'Objektdaten',objekt:true,fields:[{k:'address',t:'text',l:'Adresse'},{k:'kuerzel',t:'text',l:'Kürzel (optional)'},{k:'buyDate',t:'date',l:'Kaufdatum'},{k:'wohnflaeche',t:'num',l:'Wohnfläche',u:'m²',fmt:'qm'},{k:'stellplaetze',t:'num',l:'Stellplätze',u:'Anz.',fmt:'int'},{k:'kaufpreis',t:'num',l:'Kaufpreis',u:'€',fmt:'eur'},{k:'notizen',t:'textarea',l:'Notizen (Quelle, Makler, Zustand, Annahmen)'}]};
 const C_NK={title:'Kaufnebenkosten',sub:'in % vom Kaufpreis',bundesland:true,fields:[{k:'maklerPct',t:'num',l:'Makler',u:'%',fmt:'pct'},{k:'notarPct',t:'num',l:'Notar',u:'%',fmt:'pct'},{k:'grundbuchPct',t:'num',l:'Grundbuch / Amt',u:'%',fmt:'pct'},{k:'grunderwerbPct',t:'num',l:'Grunderwerbsteuer',u:'%',fmt:'pct'},{k:'sonstigeNkPct',t:'num',l:'Sonstige',u:'%',fmt:'pct'}],out:'outNk'};
 const C_INVEST={title:'Anfängliche Investitionen',invest:true,out:'outInvest'};
 const C_MIETE={title:'Miete',miete:true,out:'outMiete'};
@@ -907,6 +908,7 @@ function fieldHTML(f){
   if(inp.mietErweitert&&f.k==='wohnflaeche'){const wf=sum((inp.einheiten||[]).map(u=>N(u.flaeche)));return `<div class="field"><label>${f.l}</label><div class="inp" style="opacity:.65"><input type="text" value="${FMT.qm.init(wf)}" disabled><span class="unit">m²</span></div><div class="hint">= Summe der Einheiten (erweiterter Modus)</div></div>`;}
   if(inp.mietErweitert&&f.k==='mietsteigerung'){const es=calc(activeInputs()).effSteig;return `<div class="field"><label>${f.l}</label><div class="inp" style="opacity:.65"><input type="text" value="${FMT.pct.init(es)}" disabled><span class="unit">%</span></div><div class="hint">= gewichtetes Mittel der Einheiten</div></div>`;}
   if(f.t==='text')return `<div class="field"><label>${f.l}</label><div class="inp"><input type="text" data-key="${f.k}" value="${(val||'').toString().replace(/"/g,'&quot;')}"></div>${f.hint?`<div class="hint">${f.hint}</div>`:''}</div>`;
+  if(f.t==='textarea')return `<div class="field"><label>${f.l}</label><div class="inp"><textarea data-key="${f.k}" rows="5">${String(val||'').replace(/&/g,'&amp;').replace(/</g,'&lt;')}</textarea></div></div>`;
   if(f.t==='date')return `<div class="field"><label>${f.l}</label><div class="inp"><input type="date" data-key="${f.k}" value="${val}"></div></div>`;
   const fmt=f.fmt||'num';
   return `<div class="field"><label>${f.l}</label><div class="inp"><input type="text" inputmode="decimal" data-key="${f.k}" data-fmt="${fmt}" value="${FMT[fmt].init(val)}"><span class="unit">${f.u||''}</span></div>${f.hint!=null?`<div class="hint" data-hint="${f.k}">${f.hint}</div>`:''}</div>`;
@@ -1014,7 +1016,7 @@ function renderInputs(){
   if(bl)bl.addEventListener('change',()=>{const p=BUNDESLAND[bl.value];if(p!=null){active().inputs.grunderwerbPct=p;const f=document.querySelector('input[data-key="grunderwerbPct"]');if(f)f.value=FMT.pct.init(p);scheduleSave();recompute();}});
 }
 function wireFields(host){
-  host.querySelectorAll('input[data-key],select[data-key]').forEach(el=>{
+  host.querySelectorAll('input[data-key],select[data-key],textarea[data-key]').forEach(el=>{
     el.addEventListener('input',()=>{
       const k=el.dataset.key;
       if(el.dataset.fmt){active().inputs[k]=parseDE(el.value);reformatLive(el,el.dataset.fmt);}
